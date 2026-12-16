@@ -4386,6 +4386,53 @@ run_current:
 #   sensorless homing.
 ```
 
+### [tmc2262]
+
+Configure a TMC2262 stepper motor driver via SPI. Define a section with a
+"tmc2262" prefix followed by the name of the corresponding stepper
+(for example, "[tmc2262 stepper_x]").
+
+This implementation supports SpreadCycle with a physical endstop
+and uses the internal 16MHz oscillator.
+
+```
+[tmc2262 stepper_x]
+cs_pin:
+#spi_speed:
+#spi_bus:
+#spi_software_sclk_pin:
+#spi_software_mosi_pin:
+#spi_software_miso_pin:
+#chain_position:
+#chain_length:
+#interpolate: True
+run_current:
+#hold_current:
+#   See the "tmc5262" section for the definition of these parameters.
+#rref: 12000
+#   Resistance in ohms of the reference resistor between IREF and GND.
+#   Obtain this value from the driver board documentation or schematic.
+#   The default is 12000.
+#driver_MULTISTEP_FILT: True
+#driver_IHOLDDELAY: 7
+#driver_IRUNDELAY: 4
+#driver_TPOWERDOWN: 10
+#driver_TBL: 2
+#driver_TOFF: 3
+#driver_HEND: 2
+#driver_HSTRT: 5
+#driver_FD3: 0
+#driver_DISFDCC: 0
+#driver_TPFD: 4
+#driver_CHM: 0
+#driver_SLOPE_CONTROL: 3
+#   Set the corresponding register field during driver configuration.
+#   See the TMC2262 datasheet for field definitions. The defaults are
+#   shown above.
+```
+
+See the [tmc5262](#tmc5262) section for the microstep table settings.
+
 ### [tmc5262]
 
 Configure a TMC5262 stepper motor driver via SPI. Define a section with a
