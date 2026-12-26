@@ -485,11 +485,28 @@ class TMC5262VirtualPinHelper(tmc.TMCVirtualPinHelper):
     # Stall output requires TSTEP <= TCOOLTHRS. Exclude the standstill
     # value of 0xfffff (TMC5262 datasheet, pages 153 and 155).
     homing_tcoolthrs = 0xffffe
+    def setup_stealthchop(self):
+        # Only switch GCONF.en_stealthchop on at standstill. Use the
+        # velocity threshold to select SpreadCycle during homing instead.
+        # The standstill TSTEP value is excluded from the stall output.
+        self.spreadcycle_setting = ("tpwmthrs", 0xfffff)
+        # Keep CoolStep+ off during normal motion. Apply the configured
+        # minimum velocity only when enabling StallGuard2 for homing.
+        tcoolthrs = self.fields.get_field("tcoolthrs")
+        if tcoolthrs:
+            self.homing_tcoolthrs = min(tcoolthrs, self.homing_tcoolthrs)
+            self.fields.set_field("tcoolthrs", 0)
+    def _restore_fields(self):
+        # Disconnect the stall output and restore the CoolStep threshold
+        # before allowing StealthChop+ again.
+        if "tpwmthrs" in self._prev_state:
+            self._prev_state["tpwmthrs"] = self._prev_state.pop("tpwmthrs")
+        tmc.TMCVirtualPinHelper._restore_fields(self)
 
 class TMC5262CommandHelper(tmc.TMCCommandHelper):
     def __init__(self, config, mcu_tmc):
         self.driver_name = config.get_name().split()[0].upper()
-        TMC5262VirtualPinHelper(config, mcu_tmc)
+        vpin = TMC5262VirtualPinHelper(config, mcu_tmc)
         current_helper = TMC5262CurrentHelper(config, mcu_tmc)
         tmc.TMCCommandHelper.__init__(
             self, config, mcu_tmc, current_helper,
@@ -497,9 +514,20 @@ class TMC5262CommandHelper(tmc.TMCCommandHelper):
 
         tmc.TMCWaveTableHelper(config, self.mcu_tmc)
         self.fields.set_config_field(config, "offset_sin90", 0)
-        self.fields.set_field("en_pwm_mode", 0)
-        self.fields.set_field("tpwmthrs", 0)
+        velocity = config.getfloat("stealthchop_threshold", 0., minval=0.)
+        tpwmthrs = 0
+        if velocity:
+            if (self.fields.get_field("mres")
+                and not self.fields.get_field("intpol")):
+                raise config.error(
+                    "StealthChop+ requires interpolation or 256 microsteps"
+                    " in section '%s'" % (config.get_name(),))
+            tpwmthrs = tmc.TMCtstepHelper(mcu_tmc, velocity, config=config)
+        self.fields.set_field("en_pwm_mode", bool(velocity))
+        self.fields.set_field("tpwmthrs", tpwmthrs)
         tmc.TMCVcoolthrsHelper(config, mcu_tmc)
+        if velocity:
+            vpin.setup_stealthchop()
         self.fields.set_field("thigh", 0)
         self.fields.registers["DO_CONF"] = 0
         self.fields.registers["DO_SCOPE_CONF"] = 0

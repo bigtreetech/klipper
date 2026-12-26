@@ -571,6 +571,7 @@ class TMCVirtualPinHelper:
     diag0_field = 'diag0_stall'
     diag1_field = 'diag1_stall'
     homing_tcoolthrs = 0xfffff
+    spreadcycle_setting = ("en_pwm_mode", 0)
     def __init__(self, config, mcu_tmc):
         self.printer = config.get_printer()
         self.mcu_tmc = mcu_tmc
@@ -634,8 +635,8 @@ class TMCVirtualPinHelper:
             self._set_field("tpwmthrs", 0)
             self._set_field(self.diag_pin_field, 1)
         else:
-            # On earlier drivers, "stealthchop" must be disabled
-            self._set_field("en_pwm_mode", 0)
+            # StallGuard2 requires SpreadCycle during homing.
+            self._set_field(*self.spreadcycle_setting)
             self._set_field(self.diag_pin_field, 1)
         # Keep a configured minimum velocity within the homing range.
         tcoolthrs = self.fields.get_field("tcoolthrs")
@@ -646,14 +647,15 @@ class TMCVirtualPinHelper:
         if reg is not None:
             self._set_field("thigh", 0)
         self._send_fields()
-    def handle_homing_move_end(self, hmove):
-        if self.mcu_endstop not in hmove.get_mcu_endstops():
-            return
-        # Restore previous state
+    def _restore_fields(self):
         for field, val in list(self._prev_state.items()):
             self._set_field(field, val)
         self._send_fields()
         self._prev_state.clear()
+    def handle_homing_move_end(self, hmove):
+        if self.mcu_endstop not in hmove.get_mcu_endstops():
+            return
+        self._restore_fields()
 
 
 ######################################################################

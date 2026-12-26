@@ -4432,7 +4432,8 @@ Configure a TMC2262 stepper motor driver via SPI. Define a section with a
 "tmc2262" prefix followed by the name of the corresponding stepper
 (for example, "[tmc2262 stepper_x]").
 
-This implementation uses SpreadCycle and the internal 16MHz oscillator.
+This implementation uses the internal 16MHz oscillator and defaults
+to SpreadCycle. StealthChop+ is available for quiet operation.
 It supports physical endstops and
 [sensorless homing](TMC_Drivers.md#sensorless-homing).
 
@@ -4454,8 +4455,10 @@ run_current:
 #   Resistance in ohms of the reference resistor between IREF and GND.
 #   Obtain this value from the driver board documentation or schematic.
 #   The default is 12000.
+#stealthchop_threshold: 0
 #coolstep_threshold:
-#   See the tmc5262 section for the StallGuard2 velocity threshold.
+#   See the tmc5262 section for the StealthChop+ and StallGuard2
+#   velocity thresholds.
 #driver_MULTISTEP_FILT: True
 #driver_IHOLDDELAY: 7
 #driver_IRUNDELAY: 4
@@ -4487,7 +4490,8 @@ Configure a TMC5262 stepper motor driver via SPI. Define a section with a
 "tmc5262" prefix followed by the name of the corresponding stepper
 (for example, "[tmc5262 stepper_x]").
 
-This implementation uses SpreadCycle with external STEP/DIR inputs.
+This implementation uses external STEP/DIR inputs and defaults to
+SpreadCycle. StealthChop+ is available for quiet operation.
 It supports physical endstops and
 [sensorless homing](TMC_Drivers.md#sensorless-homing).
 
@@ -4521,10 +4525,18 @@ run_current:
 #   Obtain this value from the driver board documentation or schematic.
 #   The default is 12000. The driver uses integrated current sensing,
 #   not an external sense resistor.
+#stealthchop_threshold: 0
+#   Use StealthChop+ below this velocity (in mm/s). The default (0)
+#   disables StealthChop+. Set to 999999 to use StealthChop+ at all
+#   normal speeds. Enable interpolation or use 256 microsteps when
+#   using StealthChop+. During sensorless homing, the driver providing
+#   the virtual endstop uses SpreadCycle and StallGuard2 for motion.
 #coolstep_threshold:
 #   Minimum velocity (in mm/s) for the StallGuard2 output. If set,
 #   choose a threshold below the homing speed. By default sensorless
 #   homing uses the lowest threshold that excludes standstill.
+#   With StealthChop+ enabled, this setting applies only during
+#   sensorless homing. It does not enable CoolStep+.
 #driver_MSLUT0: 2863314260
 #driver_MSLUT1: 1251300522
 #driver_MSLUT2: 608774441
